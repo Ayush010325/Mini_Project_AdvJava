@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
+         version="4.0">    <servlet>
+        <servlet-name>AddSubject</servlet-name>
+        <servlet-class>controller.AddSubjectServlet</servlet-class>
+    </servlet>    <servlet>
+        <servlet-name>DeleteSubject</servlet-name>
+        <servlet-class>controller.DeleteSubjectServlet</servlet-class>
+    </servlet>    <servlet>
+        <servlet-name>SaveConfig</servlet-name>
+        <servlet-class>controller.SaveConfigServlet</servlet-class>
+    </servlet>    <servlet>
+        <servlet-name>Data</servlet-name>
+        <servlet-class>controller.DataServlet</servlet-class>
+    </servlet>    <servlet>
+        <servlet-name>ClearData</servlet-name>
+        <servlet-class>controller.ClearDataServlet</servlet-class>
+    </servlet>
+
+    <servlet>
+        <servlet-name>GenerateTimetable</servlet-name>
+        <servlet-class>controller.GenerateTimetableServlet</servlet-class>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>AddSubject</servlet-name>
+        <url-pattern>/addSubject</url-pattern>
+    </servlet-mapping>
+
+    <servlet-mapping>
+        <servlet-name>DeleteSubject</servlet-name>
+        <url-pattern>/deleteSubject</url-pattern>
+    </servlet-mapping>    <servlet-mapping>
+        <servlet-name>SaveConfig</servlet-name>
+        <url-pattern>/saveConfig</url-pattern>
+    </servlet-mapping>    <servlet-mapping>
+        <servlet-name>Data</servlet-name>
+        <url-pattern>/api/data</url-pattern>
+    </servlet-mapping>    <servlet-mapping>
+        <servlet-name>ClearData</servlet-name>
+        <url-pattern>/clearData</url-pattern>
+    </servlet-mapping>
+
+    <servlet-mapping>
+        <servlet-name>GenerateTimetable</servlet-name>
+        <url-pattern>/generateTimetable</url-pattern>
+    </servlet-mapping>
+
+</web-app>
