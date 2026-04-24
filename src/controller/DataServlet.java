@@ -50,7 +50,17 @@ public class DataServlet extends HttpServlet {
         int totalSlots = (config != null) ? config.getTotalSlots() : 0;
         
         StringBuilder json = new StringBuilder();
-        json.append("{\"success\":true,\"totalSlots\":").append(totalSlots).append(",\"subjects\":[");
+        json.append("{");
+        json.append("\"success\":true,");
+        json.append("\"totalSlots\":").append(totalSlots).append(",");
+        
+        if (config != null) {
+            json.append("\"slotDuration\":").append(config.getSlotDurationMinutes()).append(",");
+            json.append("\"numberOfDays\":").append(config.getNumberOfDays()).append(",");
+            json.append("\"startTime\":\"").append(escapeJson(config.getStartTime())).append("\",");
+        }
+        
+        json.append("\"subjects\":[");
         
         if (subjects != null && !subjects.isEmpty()) {
             for (int i = 0; i < subjects.size(); i++) {
@@ -74,8 +84,10 @@ public class DataServlet extends HttpServlet {
             json.append("{\"success\":true,\"config\":{");
             json.append("\"totalSlots\":").append(config.getTotalSlots()).append(",");
             json.append("\"slotDurationMinutes\":").append(config.getSlotDurationMinutes()).append(",");
-            json.append("\"breakDurationMinutes\":").append(config.getBreakDurationMinutes()).append(",");
-            json.append("\"breakAfterSlots\":").append(config.getBreakAfterSlots());
+            json.append("\"startTime\":\"").append(escapeJson(config.getStartTime())).append("\",");
+            json.append("\"endTime\":\"").append(escapeJson(config.getEndTime())).append("\",");
+            json.append("\"numberOfBreaks\":").append(config.getNumberOfBreaks()).append(",");
+            json.append("\"breakDurations\":\"").append(escapeJson(config.getBreakDurations())).append("\"");
             json.append("}}");
             out.println(json.toString());
         } else {
@@ -84,40 +96,41 @@ public class DataServlet extends HttpServlet {
     }
       private void handleTimetable(PrintWriter out) throws Exception {
         Config config = ConfigDAO.getConfig();
-        
-        if (config == null || config.getTotalSlots() == 0) {
+        if (config == null) {
             out.println("{\"success\":false,\"error\":\"Configuration not set up\"}");
             return;
         }
         
-        // Retrieve timetable from database
         List<TimetableGeneratorV3.SlotAllocation> allocations = TimetableDAO.getTimetable();
         
-        if (allocations == null || allocations.isEmpty()) {
-            out.println("{\"success\":true,\"message\":\"No timetable generated yet\",\"timetable\":[]}");
-            return;
-        }
-        
-        // Build JSON response
         StringBuilder json = new StringBuilder();
-        json.append("{\"success\":true,");
+        json.append("{");
+        json.append("\"success\":true,");
         json.append("\"config\":{");
         json.append("\"totalSlots\":").append(config.getTotalSlots()).append(",");
-        json.append("\"slotDuration\":").append(config.getSlotDurationMinutes());
+        json.append("\"numberOfDays\":").append(config.getNumberOfDays()).append(",");
+        json.append("\"slotsPerDay\":").append(config.getSlotsPerDay()).append(",");
+        json.append("\"slotDuration\":").append(config.getSlotDurationMinutes()).append(",");
+        json.append("\"startTime\":\"").append(escapeJson(config.getStartTime())).append("\",");
+        json.append("\"endTime\":\"").append(escapeJson(config.getEndTime())).append("\",");
+        json.append("\"numberOfBreaks\":").append(config.getNumberOfBreaks()).append(",");
+        json.append("\"breakDurations\":\"").append(escapeJson(config.getBreakDurations())).append("\"");
         json.append("},");
         json.append("\"allocations\":[");
         
-        for (int i = 0; i < allocations.size(); i++) {
-            TimetableGeneratorV3.SlotAllocation alloc = allocations.get(i);
-            if (i > 0) json.append(",");
-            json.append("{");
-            json.append("\"dayIndex\":").append(alloc.dayIndex).append(",");
-            json.append("\"slotIndex\":").append(alloc.slotIndex).append(",");
-            json.append("\"subjectId\":").append(alloc.subjectId).append(",");
-            json.append("\"subjectName\":\"").append(escapeJson(alloc.subjectName)).append("\",");
-            json.append("\"teacherId\":").append(alloc.teacherId).append(",");
-            json.append("\"teacherName\":\"").append(escapeJson(alloc.teacherName)).append("\"");
-            json.append("}");
+        if (allocations != null) {
+            for (int i = 0; i < allocations.size(); i++) {
+                TimetableGeneratorV3.SlotAllocation alloc = allocations.get(i);
+                if (i > 0) json.append(",");
+                json.append("{");
+                json.append("\"dayIndex\":").append(alloc.dayIndex).append(",");
+                json.append("\"slotIndex\":").append(alloc.slotIndex).append(",");
+                json.append("\"subjectId\":").append(alloc.subjectId).append(",");
+                json.append("\"subjectName\":\"").append(escapeJson(alloc.subjectName)).append("\",");
+                json.append("\"teacherId\":").append(alloc.teacherId).append(",");
+                json.append("\"teacherName\":\"").append(escapeJson(alloc.teacherName)).append("\"");
+                json.append("}");
+            }
         }
         
         json.append("]}");

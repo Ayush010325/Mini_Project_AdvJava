@@ -73,6 +73,11 @@ public class Config {
     public int getNumberOfBreaks() { return numberOfBreaks; }
     public String getBreakDurations() { return breakDurations; }
 
+    public int getSlotsPerDay() {
+        if (numberOfDays <= 0) return totalSlots;
+        return (int) Math.ceil((double) totalSlots / numberOfDays);
+    }
+
     public void setSlotDurationMinutes(int val) { this.slotDurationMinutes = val; }
     public void setBreakDurationMinutes(int val) { this.breakDurationMinutes = val; }
     public void setBreakAfterSlots(int val) { this.breakAfterSlots = val; }

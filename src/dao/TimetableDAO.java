@@ -69,12 +69,17 @@ public class TimetableDAO {
             try (Statement stmt = conn.createStatement();
                  ResultSet rs = stmt.executeQuery(query)) {
                 while (rs.next()) {
+                    String subName = rs.getString("subject_name");
+                    if (rs.getInt("subject_id") == -1) {
+                        subName = "Free";
+                    }
+                    
                     TimetableGeneratorV3.SlotAllocation alloc = new TimetableGeneratorV3.SlotAllocation(
                         rs.getInt("day_index"),
                         rs.getInt("slot_index"),
                         rs.getInt("subject_id"),
                         rs.getInt("teacher_id"),
-                        rs.getString("subject_name"),
+                        subName,
                         rs.getString("teacher_name")
                     );
                     allocations.add(alloc);

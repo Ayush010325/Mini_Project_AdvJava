@@ -30,96 +30,101 @@
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>⚙️ Configure Timetable System</h1>
+    <div class="container">        <h1>Configure Timetable System</h1>
           <%
             String error = request.getParameter("error");
             String msg = request.getParameter("msg");
             if ("1".equals(error)) {
         %>
-            <div class="error">❌ Error saving configuration. Please try again.</div>
+            <div class="error">Error saving configuration. Please try again.</div>
         <%
             } else if ("time".equals(error)) {
         %>
-            <div class="error">❌ Error: Start time must be before end time.</div>
+            <div class="error">Error: Start time must be before end time.</div>
         <%
             } else if ("breaks".equals(error)) {
         %>
-            <div class="error">❌ Error: Breaks exceed total available time per day. Reduce break durations or increase end time.</div>
+            <div class="error">Error: Breaks exceed total available time per day. Reduce break durations or increase end time.</div>
         <%
             } else if ("slots".equals(error)) {
         %>
-            <div class="error">❌ Error: After accounting for breaks, time is too short for the number of slots. Increase end time, reduce breaks, or reduce total slots.</div>
+            <div class="error">Error: After accounting for breaks, time is too short for the number of slots. Increase end time, reduce breaks, or reduce total slots.</div>
         <%
             } else if ("format".equals(error)) {
         %>
-            <div class="error">❌ Error: Invalid number format in configuration.</div>
+            <div class="error">Error: Invalid number format in configuration.</div>
         <%
             } else if ("cleared".equals(msg)) {
         %>
-            <div class="success">✓ All data cleared successfully. You can now reconfigure the system.</div>
+            <div class="success">All data cleared successfully. You can now reconfigure the system.</div>
         <%
             }
         %>
         
         <div class="info">
-            <strong>📋 CONFIGURATION STEPS:</strong><br>
+            <strong>CONFIGURATION STEPS:</strong><br>
             1. Set starting and ending times of the school day<br>
             2. Choose slot duration and configure breaks<br>
             3. System will verify total slots fits within your time range<br>
             4. Save and start adding subjects
-        </div>
-
-        <form method="POST" action="saveConfig">
-            <h3>⏰ Daily Schedule</h3>
+        </div>        <form method="POST" action="saveConfig">
+            <%
+                model.Config config = dao.ConfigDAO.getConfig();
+                String startTime = (config != null) ? config.getStartTime() : "08:00";
+                String endTime = (config != null) ? config.getEndTime() : "16:00";
+                int slotDuration = (config != null) ? config.getSlotDurationMinutes() : 60;
+                int numDays = (config != null) ? config.getNumberOfDays() : 5;
+                int numBreaks = (config != null) ? config.getNumberOfBreaks() : 0;
+            %>
+            <h3>Daily Schedule</h3>
             
             <div class="row">
                 <div class="form-group">
-                    <label for="startTime">🕐 Start Time:</label>
-                    <input type="time" id="startTime" name="startTime" value="08:00" required onchange="calculateSlots()">
+                    <label for="startTime">Start Time:</label>
+                    <input type="time" id="startTime" name="startTime" value="<%= startTime %>" required onchange="calculateSlots()">
                     <small>School day starts at this time</small>
                 </div>
 
                 <div class="form-group">
-                    <label for="endTime">🕑 End Time:</label>
-                    <input type="time" id="endTime" name="endTime" value="16:00" required onchange="calculateSlots()">
+                    <label for="endTime">End Time:</label>
+                    <input type="time" id="endTime" name="endTime" value="<%= endTime %>" required onchange="calculateSlots()">
                     <small>School day ends at this time</small>
                 </div>
-            </div>            <h3>📊 Slot Configuration</h3>
+            </div>            <h3>Slot Configuration</h3>
             
             <div class="row">
                 <div class="form-group">
-                    <label for="slotDuration">📍 Duration Per Slot:</label>
+                    <label for="slotDuration">Duration Per Slot:</label>
                     <select id="slotDuration" name="slotDuration" required onchange="calculateSlots()">
-                        <option value="30">30 minutes</option>
-                        <option value="60" selected>1 hour</option>
-                        <option value="90">1.5 hours</option>
-                        <option value="120">2 hours</option>
+                        <option value="30" <%= slotDuration == 30 ? "selected" : "" %>>30 minutes</option>
+                        <option value="60" <%= slotDuration == 60 ? "selected" : "" %>>1 hour</option>
+                        <option value="90" <%= slotDuration == 90 ? "selected" : "" %>>1.5 hours</option>
+                        <option value="120" <%= slotDuration == 120 ? "selected" : "" %>>2 hours</option>
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label for="numberOfDays">📅 Working Days Per Week:</label>
-                    <input type="number" id="numberOfDays" name="numberOfDays" min="1" max="7" value="5" required onchange="calculateSlots()">
+                    <label for="numberOfDays">Working Days Per Week:</label>
+                    <input type="number" id="numberOfDays" name="numberOfDays" min="1" max="7" value="<%= numDays %>" required onchange="calculateSlots()">
                     <small>How many days per week? (e.g., 5 for Mon-Fri)</small>
                 </div>
             </div>
 
             <div class="row">
                 <div class="form-group">
-                    <label for="totalSlots">📋 Total Slots Per Week:</label>
+                    <label for="totalSlots">Total Slots Per Week:</label>
                     <input type="number" id="totalSlots" name="totalSlots" min="1" max="500" value="40" required onchange="calculateSlots()">
                     <small>Example: 5 days × 8 hours per day = 40 slots (if 1 hour per slot)</small>
                 </div>
             </div>
 
             <div class="calc-info" id="calcInfo">
-                📊 Available slots from selected time range: <strong id="availableSlots">8</strong> slots<br>
+                Available slots from selected time range: <strong id="availableSlots">8</strong> slots<br>
                 Total slots needed: <strong id="neededSlots">40</strong> slots
-            </div>            <h3>☕ Break Configuration</h3>
+            </div>            <h3>Break Configuration</h3>
             
             <div class="form-group">
-                <label for="numberOfBreaks">🔢 Number of Breaks Per Day:</label>
+                <label for="numberOfBreaks">Number of Breaks Per Day:</label>
                 <input type="number" id="numberOfBreaks" name="numberOfBreaks" min="0" max="10" value="2" required onchange="updateBreakFields()">
                 <small>How many breaks per day? (0 = no breaks)</small>
             </div>
@@ -135,26 +140,30 @@
             </div>
 
             <div class="button-group">
-                <button type="submit">💾 Save Configuration</button>
-                <button type="button" class="danger-btn" onclick="if(confirm('Clear all data and start fresh?')) window.location='clearData'">🗑️ Clear All Data</button>
+                <button type="submit">Save Configuration</button>
+                <button type="button" class="danger-btn" onclick="if(confirm('Clear all data and start fresh?')) window.location='clearData'">Clear All Data</button>
             </div>
         </form>
 
         <a href="index.jsp">← Back to Home</a>
     </div>    <script>
-        function updateBreakFields() {
+        function updateBreakFields(initialValues) {
             var numberOfBreaks = parseInt(document.getElementById('numberOfBreaks').value);
             var breaksList = document.getElementById('breaksList');
+            
+            // If fields already exist and count matches, don't rebuild
+            if (!initialValues && breaksList.children.length === numberOfBreaks) return;
+            
             breaksList.innerHTML = '';
-
             if (numberOfBreaks > 0) {
                 for (var i = 1; i <= numberOfBreaks; i++) {
+                    var val = (initialValues && initialValues[i-1]) ? initialValues[i-1] : 30;
                     var breakDiv = document.createElement('div');
                     breakDiv.className = 'form-group';
                     breakDiv.innerHTML = `
-                        <label for="breakDuration${i}">Break ${i} Duration (Minutes):</label>
-                        <input type="number" id="breakDuration${i}" name="breakDuration${i}" min="1" max="120" value="30" onchange="calculateSlots()">
-                        <small>Duration for break ${i}</small>
+                        <label for="breakDuration\${i}">Break \${i} Duration (Minutes):</label>
+                        <input type="number" id="breakDuration\${i}" name="breakDuration\${i}" min="1" max="120" value="\${val}" onchange="calculateSlots()">
+                        <small>Duration for break \${i}</small>
                     `;
                     breaksList.appendChild(breakDiv);
                 }
@@ -204,18 +213,18 @@
                 var availableSlots = slotsPerDay * numberOfDays;
 
                 // Update display
-                var slotsInfo = slotsPerDay + ' slots × ' + numberOfDays + ' days';
+                var slotsInfo = slotsPerDay + ' lectures/day × ' + numberOfDays + ' days';
                 if (numberOfBreaks > 0) {
-                    slotsInfo += ' (after ' + totalBreakTimePerDay + 'min breaks)';
+                    slotsInfo += ' (after ' + totalBreakTimePerDay + 'min total breaks)';
                 }
                 document.getElementById('availableSlots').textContent = availableSlots + ' (' + slotsInfo + ')';
                 document.getElementById('neededSlots').textContent = totalSlots;
 
                 // Update break summary
                 if (numberOfBreaks > 0) {
-                    var breakSummaryText = 'Break ' + (breakDurations.length > 0 ? breakDurations.join('min, ') + 'min' : '0min');
-                    document.getElementById('breakTotalTime').textContent = 'Break times per day: ' + breakSummaryText + ' (Total: ' + totalBreakTimePerDay + ' minutes)';
-                    document.getElementById('breakSlotTime').textContent = 'Time available for slots: ' + availableMinutesForSlots + ' minutes = ' + slotsPerDay + ' slots per day';
+                    var breakSummaryText = breakDurations.length > 0 ? breakDurations.join('min, ') + 'min' : '0min';
+                    document.getElementById('breakTotalTime').textContent = 'Break durations: ' + breakSummaryText + ' (Total: ' + totalBreakTimePerDay + ' minutes)';
+                    document.getElementById('breakSlotTime').textContent = 'Net teaching time: ' + availableMinutesForSlots + ' minutes = ' + slotsPerDay + ' lectures per day';
                 }
 
                 // Color coding based on validation
@@ -233,7 +242,19 @@
         }
 
         window.addEventListener('DOMContentLoaded', function() {
-            updateBreakFields();
+            // Collect initial values from JSP-rendered fields
+            var initialValues = [];
+            var num = parseInt(document.getElementById('numberOfBreaks').value);
+            for(var i=1; i<=num; i++) {
+                var el = document.getElementById('breakDuration' + i);
+                if(el) initialValues.push(el.value);
+            }
+            
+            if (initialValues.length > 0) {
+                updateBreakFields(initialValues);
+            } else {
+                updateBreakFields();
+            }
             calculateSlots();
         });
     </script>

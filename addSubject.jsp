@@ -14,8 +14,7 @@
         .teacher-input-row { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; margin-bottom: 12px; align-items: center; }
         .teacher-input-row input { padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
         .teacher-input-row input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 5px rgba(102, 126, 234, 0.3); }
-        .teacher-input-row input[type="number"] { max-width: 80px; text-align: center; }
-        .teacher-name-label { font-size: 12px; color: #888; font-weight: bold; }
+        .teacher-input-row input[type="number"] { max-width: 80px; text-align: center; }        .teacher-name-label { font-size: 12px; color: #888; font-weight: bold; }
         .teacher-hours-label { font-size: 12px; color: #888; font-weight: bold; text-align: center; }
         .add-teacher-btn { background: #4CAF50; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; width: 100%; margin-top: 10px; }
         .add-teacher-btn:hover { background: #45a049; }
@@ -28,7 +27,8 @@
         .error { color: red; padding: 10px; background-color: #ffebee; border: 1px solid #ef5350; border-radius: 4px; margin: 10px 0; }
         a { color: #0066cc; text-decoration: none; display: block; margin-top: 15px; text-align: center; }
         a:hover { text-decoration: underline; }
-    </style>    <script>
+    </style>
+    <script>
         function addTeacherField() {
             const container = document.getElementById('teachersContainer');
             const count = container.children.length;
@@ -37,7 +37,7 @@
             row.innerHTML = `
                 <input type="text" name="teacher" placeholder="Teacher Name ${count + 1}" required>
                 <input type="number" name="teacherHours" min="1" max="10" placeholder="Hours" required>
-                <button type="button" class="remove-btn" onclick="removeTeacher(this)">🗑️ Remove</button>
+                <button type="button" class="remove-btn" onclick="removeTeacher(this)">Remove</button>
             `;
             container.appendChild(row);
             updateTotalHours();
@@ -58,18 +58,17 @@
             
             const subjectHours = parseInt(document.getElementById('hours').value) || 0;
             const display = document.getElementById('totalHoursDisplay');
-            
-            if (display) {
+              if (display) {
                 if (total === subjectHours) {
-                    display.innerHTML = `✅ Total Teacher Hours: ${total}h (Matches subject hours)`;
+                    display.innerHTML = `[OK] Total Teacher Hours: ${total}h (Matches subject hours)`;
                     display.style.background = '#e8f5e9';
                     display.style.color = '#2e7d32';
                 } else if (total > subjectHours) {
-                    display.innerHTML = `⚠️ Total Teacher Hours: ${total}h (Exceeds ${subjectHours}h)`;
+                    display.innerHTML = `[WARNING] Total Teacher Hours: ${total}h (Exceeds ${subjectHours}h)`;
                     display.style.background = '#fff3e0';
                     display.style.color = '#e65100';
                 } else {
-                    display.innerHTML = `⚠️ Total Teacher Hours: ${total}h (Less than ${subjectHours}h)`;
+                    display.innerHTML = `[WARNING] Total Teacher Hours: ${total}h (Less than ${subjectHours}h)`;
                     display.style.background = '#fff3e0';
                     display.style.color = '#e65100';
                 }
@@ -93,19 +92,17 @@
             hoursInputs.forEach(input => {
                 total += parseInt(input.value) || 0;
             });
-            
-            if (total !== subjectHours) {
+              if (total !== subjectHours) {
                 e.preventDefault();
-                alert(`❌ Total teacher hours (${total}h) must equal subject hours (${subjectHours}h)!`);
-                return false;
+                alert(`Total teacher hours (${total}h) must equal subject hours (${subjectHours}h)!`);                return false;
             }
         });
     </script>
 </head>
 <body>
     <div class="container">
-        <h2>➕ Add Subject</h2>
-          <%
+        <h2>Add Subject</h2>
+        <%
             String error = request.getParameter("error");
             if (error != null) {
                 String errorMsg = "";
@@ -114,8 +111,7 @@
                     case "2": errorMsg = "Failed to add subject. Please try again."; break;
                     case "3": errorMsg = "Hours must be a valid number!"; break;
                     case "4": errorMsg = "An error occurred. Please try again."; break;
-                    case "5": errorMsg = "❌ Total teacher hours must equal subject hours! Please adjust."; break;
-                    default: errorMsg = "An unknown error occurred.";
+                    case "5": errorMsg = "Total teacher hours must equal subject hours! Please adjust."; break;                    default: errorMsg = "An unknown error occurred.";
                 }
         %>
             <div class="error"><%= errorMsg %></div>
@@ -123,18 +119,20 @@
         
         <form action="addSubject" method="post">
             <div class="form-group">
-                <label for="name">📚 Subject Name:</label>
+                <label for="name">Subject Name:</label>
                 <input type="text" id="name" name="name" required placeholder="e.g., Mathematics">
             </div>
-              <div class="form-group">
-                <label for="hours">⏰ Hours per Week:</label>
+            
+            <div class="form-group">
+                <label for="hours">Hours per Week:</label>
                 <input type="number" id="hours" name="hours" required min="1" max="10" placeholder="e.g., 3">
             </div>
-              <div class="form-group">
-                <label>👨‍🏫 Teachers with Hour Allocation:</label>
+            
+            <div class="form-group">
+                <label>Teachers with Hour Allocation:</label>
                 <div class="teacher-group">
                     <div class="total-hours-display" id="totalHoursDisplay">
-                        ✅ Total Teacher Hours: 0h
+                        [OK] Total Teacher Hours: 0h
                     </div>
                     
                     <div class="teacher-headers">
@@ -147,16 +145,16 @@
                         <div class="teacher-input-row">
                             <input type="text" name="teacher" placeholder="Teacher Name 1" required>
                             <input type="number" name="teacherHours" min="1" max="10" placeholder="Hours" required>
-                            <button type="button" class="remove-btn" onclick="removeTeacher(this)">🗑️ Remove</button>
+                            <button type="button" class="remove-btn" onclick="removeTeacher(this)">Remove</button>
                         </div>
                     </div>
                     <button type="button" class="add-teacher-btn" onclick="addTeacherField()">+ Add Another Teacher</button>
                 </div>
             </div>
-              <button type="submit">✅ Add Subject</button>
+              <button type="submit">Add Subject</button>
         </form>
         
-        <a href="index.jsp">← Back to Dashboard</a>
+        <a href="index.jsp">Back to Dashboard</a>
     </div>
 </body>
 </html>

@@ -2,10 +2,10 @@ package dao;
 
 import java.sql.*;
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import model.Subject;
 import util.DBConnection;
-import java.util.logging.Logger;
-import java.util.logging.Level;
 
 public class SubjectDAO {
     private static final Logger LOGGER = Logger.getLogger(SubjectDAO.class.getName());
@@ -101,13 +101,21 @@ public class SubjectDAO {
                 ps.setInt(1, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
+                        int subjectId = rs.getInt("id");
+                        String name = rs.getString("name");
+                        int hours = rs.getInt("total_hours");
+                        
+                        // Build teacher list and hours from subject_teachers table
+                        String teachers = getTeacherNamesForSubject(conn, subjectId);
+                        String teacherHours = getTeacherHoursForSubject(conn, subjectId);
+                        
                         return new Subject(
-                            rs.getInt("id"),
-                            rs.getString("name"),
-                            rs.getInt("hours"),
-                            rs.getString("teachers"),
-                            rs.getString("teacher_hours"),
-                            rs.getString("time_slot")
+                            subjectId,
+                            name,
+                            hours,
+                            teachers,
+                            teacherHours,
+                            ""  // time_slot not used in new schema
                         );
                     }
                 }
@@ -147,28 +155,7 @@ public class SubjectDAO {
         return -1;
     }
     
-    public static boolean addSubject(String name, int hours, String teachers, String teacherHours, String timeSlot) {
-        try (Connection conn = DBConnection.getConnection()) {
-            if (conn == null) {
-                LOGGER.warning("Failed to get database connection");
-                return false;
-            }
-            String query = "INSERT INTO subjects(name, hours, teachers, teacher_hours, time_slot) VALUES (?, ?, ?, ?, ?)";
-            try (PreparedStatement ps = conn.prepareStatement(query)) {
-                ps.setString(1, name);
-                ps.setInt(2, hours);
-                ps.setString(3, teachers);
-                ps.setString(4, teacherHours);
-                ps.setString(5, timeSlot);
-                ps.executeUpdate();
-                LOGGER.info("Subject added: " + name);
-                return true;
-            }
-        } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error adding subject to database", e);
-            return false;
-        }
-    }
+
     
     public static boolean deleteSubject(int id) {
         try (Connection conn = DBConnection.getConnection()) {
@@ -176,8 +163,27 @@ public class SubjectDAO {
                 LOGGER.warning("Failed to get database connection");
                 return false;
             }
-            String query = "DELETE FROM subjects WHERE id = ?";
-            try (PreparedStatement ps = conn.prepareStatement(query)) {
+            
+            // Delete in correct order to respect foreign key constraints:
+            // 1. Delete timetable_slots that reference this subject
+            String deleteTimeslots = "DELETE FROM timetable_slots WHERE subject_id = ?";
+            try (PreparedStatement ps = conn.prepareStatement(deleteTimeslots)) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
+                LOGGER.info("Deleted timetable slots for subject id: " + id);
+            }
+            
+            // 2. Delete subject_teachers (teachers for this subject)
+            String deleteTeachers = "DELETE FROM subject_teachers WHERE subject_id = ?";
+            try (PreparedStatement ps = conn.prepareStatement(deleteTeachers)) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
+                LOGGER.info("Deleted teachers for subject id: " + id);
+            }
+            
+            // 3. Delete the subject itself
+            String deleteSubject = "DELETE FROM subjects WHERE id = ?";
+            try (PreparedStatement ps = conn.prepareStatement(deleteSubject)) {
                 ps.setInt(1, id);
                 int result = ps.executeUpdate();
                 if (result > 0) {
@@ -191,29 +197,21 @@ public class SubjectDAO {
         return false;
     }
     
-    public static boolean updateSubject(int id, String name, int hours, String teachers, String teacherHours, String timeSlot) {
+    public static boolean updateSubject(int id, String name, int totalHours) {
         try (Connection conn = DBConnection.getConnection()) {
-            if (conn == null) {
-                LOGGER.warning("Failed to get database connection");
-                return false;
-            }
-            String query = "UPDATE subjects SET name = ?, hours = ?, teachers = ?, teacher_hours = ?, time_slot = ? WHERE id = ?";
+            if (conn == null) return false;
+            String query = "UPDATE subjects SET name = ?, total_hours = ? WHERE id = ?";
             try (PreparedStatement ps = conn.prepareStatement(query)) {
                 ps.setString(1, name);
-                ps.setInt(2, hours);
-                ps.setString(3, teachers);
-                ps.setString(4, teacherHours);
-                ps.setString(5, timeSlot);
-                ps.setInt(6, id);
-                int result = ps.executeUpdate();
-                if (result > 0) {
-                    LOGGER.info("Subject updated with id: " + id);
-                    return true;
-                }
+                ps.setInt(2, totalHours);
+                ps.setInt(3, id);
+                return ps.executeUpdate() > 0;
             }
         } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error updating subject in database", e);
+            LOGGER.log(Level.SEVERE, "Error updating subject", e);
         }
         return false;
     }
+    
+
 }

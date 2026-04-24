@@ -35,29 +35,29 @@
         .mismatch { color: red; font-weight: bold; }
     </style>
 </head>
-<body>
-    <div class="container">
-        <h1>🎓 Smart Timetable System</h1>
+<body>    <div class="container">
+        <h1>Smart Timetable System</h1>
         
         <div class="steps">
-            <p><strong>📋 WORKFLOW:</strong></p>
-            <p>1. ⚙️ Go to <strong>Configuration</strong> and set total slots</p>
-            <p>2. ➕ Add subjects with total hours and teachers</p>
-            <p>3. ✅ When total subject hours = total slots, "Generate" button appears</p>
-            <p>4. 📅 Click "Generate Timetable" to create schedule</p>
-            <p>5. 💾 Click "Save Timetable" to store it</p>
-            <p>6. 🔄 Create more timetables as needed</p>
+            <p><strong>WORKFLOW:</strong></p>
+            <p>1. Go to <strong>Configuration</strong> and set total slots</p>
+            <p>2. Add subjects with total hours and teachers</p>
+            <p>3. When total subject hours = total slots, "Generate" button appears</p>
+            <p>4. Click "Generate Timetable" to create schedule</p>
+            <p>5. Click "Save Timetable" to store it</p>
+            <p>6. Create more timetables as needed</p>
         </div>
 
         <div class="header">
-            <a href="setup.jsp" class="btn">⚙️ Configuration</a>
-            <a href="addSubject.jsp" class="btn">➕ Add Subject</a>
-            <button class="btn btn-success" id="generateBtn" style="display: none;">📅 Generate Timetable</button>
+            <a href="setup.jsp" class="btn">Configuration</a>
+            <a href="addSubject.jsp" class="btn">Add Subject</a>
+            <button class="btn btn-success" id="generateBtn" style="display: none;">Generate Timetable</button>
+            <button class="btn btn-danger" onclick="if(confirm('Reset entire system and start fresh?')) window.location='clearData'">Reset System</button>
         </div>
 
         <div class="tabs">
-            <button class="tab-btn active" onclick="showTab('subjects')">📚 Subjects</button>
-            <button class="tab-btn" onclick="showTab('timetable')">📊 Timetable</button>
+            <button class="tab-btn active" onclick="showTab('subjects')">Subjects</button>
+            <button class="tab-btn" onclick="showTab('timetable')">Timetable</button>
         </div>
 
         <!-- SUBJECTS TAB -->
@@ -87,41 +87,100 @@
             document.getElementById(name).classList.add('active');
             event.target.classList.add('active');
         }
-          function loadSubjects() {
+          function calculateTimeSlots(config) {
+            if (!config || !config.startTime || !config.endTime) {
+                console.error("Missing config for time calculation", config);
+                return [];
+            }
+            
+            var slots = [];
+            var currentTime = config.startTime;
+            var slotDuration = parseInt(config.slotDuration) || 60;
+            var breakDurations = (config.breakDurations && config.breakDurations.trim() !== '') ? config.breakDurations.split(',').map(Number) : [];
+            var numBreaks = parseInt(config.numberOfBreaks) || 0;
+            
+            var startMin = parseInt(config.startTime.split(':')[0]) * 60 + parseInt(config.startTime.split(':')[1]);
+            var endMin = parseInt(config.endTime.split(':')[0]) * 60 + parseInt(config.endTime.split(':')[1]);
+            var totalMinutes = endMin - startMin;
+            
+            var totalBreakTime = breakDurations.reduce((a, b) => a + (parseInt(b) || 0), 0);
+            var slotsPerDay = Math.floor((totalMinutes - totalBreakTime) / slotDuration);
+            
+            if (isNaN(slotsPerDay) || slotsPerDay <= 0) {
+                console.error("Invalid slotsPerDay calculation", {totalMinutes, totalBreakTime, slotDuration});
+                return [];
+            }
+
+            var currentTotalMinutes = startMin;
+            var breakAfter = Math.floor(slotsPerDay / (numBreaks + 1));
+            if (breakAfter < 1) breakAfter = 1;
+
+            var slotCount = 0;
+            var breakCount = 0;
+            
+            while (slotCount < slotsPerDay) {
+                var start = formatMinutes(currentTotalMinutes);
+                currentTotalMinutes += slotDuration;
+                var end = formatMinutes(currentTotalMinutes);
+                slots.push({ type: 'slot', time: start + ' - ' + end, index: slotCount });
+                slotCount++;
+                
+                if (breakCount < numBreaks && slotCount % breakAfter === 0) {
+                    var bStart = formatMinutes(currentTotalMinutes);
+                    currentTotalMinutes += (breakDurations[breakCount] || 0);
+                    var bEnd = formatMinutes(currentTotalMinutes);
+                    slots.push({ type: 'break', time: bStart + ' - ' + bEnd, label: 'BREAK ' + (breakCount + 1) });
+                    breakCount++;
+                }
+            }
+            
+            return slots;
+        }
+        
+        function formatMinutes(m) {
+            var h = Math.floor(m / 60);
+            var min = m % 60;
+            return (h < 10 ? '0' : '') + h + ':' + (min < 10 ? '0' : '') + min;
+        }
+
+        function loadSubjects() {
             fetch('api/data?action=subjects')
                 .then(r => r.json())
                 .then(data => {
+                    console.log("Subjects data:", data);
                     if (data.success && data.totalSlots > 0) {
                         var totalAvailable = data.totalSlots;
-                        var totalAllocated = (data.subjects && data.subjects.length > 0) 
-                            ? data.subjects.reduce((sum, s) => sum + s.hours, 0) 
-                            : 0;
-                        var statusMsg = document.getElementById('statusMsg');
+                        var slotDur = parseInt(data.slotDuration) || 60;
+                        var slotsPerHr = 60 / slotDur;
                         
-                        if (totalAllocated == totalAvailable && totalAllocated > 0) {
-                            statusMsg.innerHTML = '<div class="success">✅ Total hours (' + totalAllocated + ') matches available slots (' + totalAvailable + ') - Ready to generate!</div>';
-                            document.getElementById('generateBtn').style.display = 'inline-block';
-                        } else if (totalAllocated > totalAvailable) {
-                            statusMsg.innerHTML = '<div class="warning">⚠️ Total hours (' + totalAllocated + ') EXCEEDS available slots (' + totalAvailable + ') - Remove some subjects</div>';
-                            document.getElementById('generateBtn').style.display = 'none';
-                        } else if (totalAllocated > 0) {
-                            statusMsg.innerHTML = '<div class="info">📌 Total hours (' + totalAllocated + ') < available slots (' + totalAvailable + ') - Add more subjects</div>';
-                            document.getElementById('generateBtn').style.display = 'none';
+                        var totalRequired = (data.subjects && data.subjects.length > 0) 
+                            ? data.subjects.reduce((sum, s) => sum + (s.hours * slotsPerHr), 0) 
+                            : 0;
+                            
+                        var statusMsg = document.getElementById('statusMsg');
+                        if (totalRequired > totalAvailable) {
+                            statusMsg.innerHTML = '<div class="warning">[OVERCAPACITY] Required slots (' + totalRequired + ') exceed available slots (' + totalAvailable + ')! Some subjects will be cut.</div>';
+                        } else if (totalRequired > 0) {
+                            statusMsg.innerHTML = '<div class="success">[OK] System ready! ' + totalRequired + ' lectures will be scheduled across ' + totalAvailable + ' available slots.</div>';
                         } else {
-                            statusMsg.innerHTML = '<div class="info">📌 Available slots: ' + totalAvailable + ' - Please add subjects</div>';
-                            document.getElementById('generateBtn').style.display = 'none';
+                            statusMsg.innerHTML = '<div class="info">[INFO] Available slots: ' + totalAvailable + ' - Please add subjects to start</div>';
                         }
+                        document.getElementById('generateBtn').style.display = (data.subjects && data.subjects.length > 0) ? 'inline-block' : 'none';
                         
                         if (data.subjects && data.subjects.length > 0) {
-                            var html = '<table><tr><th>ID</th><th>Subject</th><th>Teachers</th><th>Total Hours</th><th>Action</th></tr>';
+                            var html = '<table><tr><th>ID</th><th>Subject</th><th>Teachers</th><th>Weekly Hours</th><th>Lecs/Week</th><th>Action</th></tr>';
                             for (var i = 0; i < data.subjects.length; i++) {
                                 var s = data.subjects[i];
                                 html += '<tr>';
                                 html += '<td>' + s.id + '</td>';
                                 html += '<td><strong>' + s.name + '</strong></td>';
                                 html += '<td>' + s.teachers + '</td>';
-                                html += '<td>' + s.hours + '</td>';
-                                html += '<td><button class="btn btn-danger" onclick="deleteSubject(' + s.id + ')">Delete</button></td>';
+                                html += '<td>' + s.hours + 'h</td>';
+                                html += '<td>' + (s.hours * slotsPerHr) + '</td>';
+                                html += '<td><div class="btn-group">' +
+                                        '<button class="btn btn-primary" style="margin-right:5px;" onclick="editSubject(' + s.id + ')">Edit</button>' +
+                                        '<button class="btn btn-danger" onclick="deleteSubject(' + s.id + ')">Delete</button>' +
+                                        '</div></td>';
                                 html += '</tr>';
                             }
                             html += '</table>';
@@ -130,16 +189,18 @@
                             document.getElementById('subjectsContent').innerHTML = '<div class="empty">No subjects added. <a href="addSubject.jsp">Add one now</a></div>';
                         }
                     } else {
-                        document.getElementById('statusMsg').innerHTML = '<div class="warning">⚠️ Please configure the system first</div>';
+                        document.getElementById('statusMsg').innerHTML = '<div class="warning">[WARNING] Please configure the system first</div>';
                         document.getElementById('subjectsContent').innerHTML = '<div class="empty">Configuration needed. <a href="setup.jsp">Go to Configuration</a></div>';
                         document.getElementById('generateBtn').style.display = 'none';
                     }
-                })
-                .catch(e => {
-                    document.getElementById('subjectsContent').innerHTML = '<div class="empty">Error loading subjects</div>';
                 });
         }
-          function deleteSubject(id) {
+        
+        function editSubject(id) {
+            window.location.href = 'editSubject.jsp?id=' + id;
+        }
+        
+        function deleteSubject(id) {
             if (confirm('Delete this subject?')) {
                 window.location.href = 'deleteSubject?id=' + id;
             }
@@ -160,37 +221,44 @@
                     .catch(e => alert('Error: ' + e));
             }
         }
-        
         function loadTimetable() {
             fetch('api/data?action=timetable')
                 .then(r => r.json())
                 .then(data => {
-                    if (data.success && data.allocations && data.allocations.length > 0) {
-                        // Group allocations by day and slot
-                        var maxDay = 0, maxSlot = 0;
-                        data.allocations.forEach(a => {
-                            if (a.dayIndex > maxDay) maxDay = a.dayIndex;
-                            if (a.slotIndex > maxSlot) maxSlot = a.slotIndex;
-                        });
-                        
-                        var days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-                        var html = '<table><tr><th>Day / Slot</th>';
-                        
-                        for (var slot = 0; slot <= maxSlot; slot++) {
-                            html += '<th>Slot ' + (slot + 1) + '</th>';
+                    console.log("Timetable data:", data);
+                    if (data.success && data.config) {
+                        var timeSlots = calculateTimeSlots(data.config);
+                        if (timeSlots.length === 0) {
+                            document.getElementById('timetableContent').innerHTML = '<div class="empty">No valid time slots found. Check configuration.</div>';
+                            return;
                         }
+                        var days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+                        var numDays = data.config.numberOfDays || 5;
+                        
+                        var html = '<table><tr><th>Day / Time</th>';
+                        timeSlots.forEach(ts => {
+                            html += '<th>' + ts.time + (ts.type === 'break' ? '<br><small>(Break)</small>' : '') + '</th>';
+                        });
                         html += '</tr>';
                         
-                        for (var day = 0; day <= maxDay && day < days.length; day++) {
+                        for (var day = 0; day < numDays; day++) {
                             html += '<tr><td><strong>' + days[day] + '</strong></td>';
-                            for (var slot = 0; slot <= maxSlot; slot++) {
-                                var alloc = data.allocations.find(a => a.dayIndex == day && a.slotIndex == slot);
-                                if (alloc) {
-                                    html += '<td>' + alloc.subjectName + '<br><small>' + alloc.teacherName + '</small></td>';
+                            timeSlots.forEach(ts => {
+                                if (ts.type === 'break') {
+                                    html += '<td style="background:#f0f0f0; text-align:center; color:#888; font-size:11px;">' + ts.label + '</td>';
                                 } else {
-                                    html += '<td>-</td>';
+                                    var alloc = data.allocations.find(a => a.dayIndex == day && a.slotIndex == ts.index);
+                                    if (alloc) {
+                                        var isFree = alloc.subjectName === 'Free';
+                                        html += '<td style="' + (isFree ? 'color:#ccc;' : '') + '">' + 
+                                                '<strong>' + alloc.subjectName + '</strong>' + 
+                                                (alloc.teacherName ? '<br><small>' + alloc.teacherName + '</small>' : '') + 
+                                                '</td>';
+                                    } else {
+                                        html += '<td>-</td>';
+                                    }
                                 }
-                            }
+                            });
                             html += '</tr>';
                         }
                         html += '</table>';
@@ -198,9 +266,6 @@
                     } else {
                         document.getElementById('timetableContent').innerHTML = '<div class="empty">No timetable generated yet</div>';
                     }
-                })
-                .catch(e => {
-                    document.getElementById('timetableContent').innerHTML = '<div class="empty">Error loading timetable</div>';
                 });
         }
         
