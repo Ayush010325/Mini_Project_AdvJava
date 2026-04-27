@@ -15,6 +15,11 @@ import java.util.logging.Level;
 public class GenerateTimetableServlet extends HttpServlet {
     private static final Logger LOGGER = Logger.getLogger(GenerateTimetableServlet.class.getName());
 
+    protected void doGet(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+        doPost(req, res);
+    }
+
     protected void doPost(HttpServletRequest req, HttpServletResponse res)
             throws ServletException, IOException {
         try {

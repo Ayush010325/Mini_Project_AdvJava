@@ -14,15 +14,15 @@ public class ClearDataServlet extends HttpServlet {
         
         try (Connection conn = DBConnection.getConnection()) {
             // Clear all data
-            String[] tables = {"timetable_slots", "subject_teachers", "subjects"};
+            String[] tables = {"timetable_slots", "subject_teachers", "subjects", "config"};
             for (String table : tables) {
                 try (Statement stmt = conn.createStatement()) {
                     stmt.execute("DELETE FROM " + table);
                 }
             }
-            response.sendRedirect("setup.jsp?msg=cleared");
+            response.sendRedirect("index.jsp?msg=cleared");
         } catch (Exception e) {
-            response.sendRedirect("setup.jsp?error=1");
+            response.sendRedirect("index.jsp?error=clear_failed");
         }
     }
 }

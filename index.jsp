@@ -49,15 +49,42 @@
         </div>
 
         <div class="header">
-            <a href="setup.jsp" class="btn">Configuration</a>
-            <a href="addSubject.jsp" class="btn">Add Subject</a>
-            <button class="btn btn-success" id="generateBtn" style="display: none;">Generate Timetable</button>
-            <button class="btn btn-danger" onclick="if(confirm('Reset entire system and start fresh?')) window.location='clearData'">Reset System</button>
+            <a href="${pageContext.request.contextPath}/setup.jsp" class="btn">Configuration</a>
+            <a href="${pageContext.request.contextPath}/addSubject.jsp" class="btn">Add Subject</a>
+            <a href="${pageContext.request.contextPath}/generateTimetable" class="btn btn-success">Generate Timetable</a>
+            <a href="${pageContext.request.contextPath}/clearData" class="btn btn-danger">Reset System</a>
         </div>
 
+        <%
+            String success = request.getParameter("success");
+            String msg = request.getParameter("msg");
+            String error = request.getParameter("error");
+            if ("timetable_generated".equals(success)) {
+        %>
+            <div class="success">Timetable generated successfully! Check the Timetable tab below.</div>
+        <%
+            } else if ("1".equals(success)) {
+        %>
+            <div class="success">Subject added successfully.</div>
+        <%
+            } else if ("2".equals(success)) {
+        %>
+            <div class="success">Subject deleted successfully.</div>
+        <%
+            } else if ("cleared".equals(msg)) {
+        %>
+            <div class="success">System reset successfully. All data cleared.</div>
+        <%
+            } else if (error != null) {
+        %>
+            <div class="btn-danger" style="padding:10px; border-radius:5px; margin-bottom:15px; color:white;">Error: <%= error %></div>
+        <%
+            }
+        %>
+
         <div class="tabs">
-            <button class="tab-btn active" onclick="showTab('subjects')">Subjects</button>
-            <button class="tab-btn" onclick="showTab('timetable')">Timetable</button>
+            <button class="tab-btn active" id="tab-subjects" onclick="showTab('subjects')">Subjects</button>
+            <button class="tab-btn" id="tab-timetable" onclick="showTab('timetable')">Timetable</button>
         </div>
 
         <!-- SUBJECTS TAB -->
@@ -85,7 +112,7 @@
                 buttons[i].classList.remove('active');
             }
             document.getElementById(name).classList.add('active');
-            event.target.classList.add('active');
+            document.getElementById('tab-' + name).classList.add('active');
         }
           function calculateTimeSlots(config) {
             if (!config || !config.startTime || !config.endTime) {
@@ -165,7 +192,7 @@
                         } else {
                             statusMsg.innerHTML = '<div class="info">[INFO] Available slots: ' + totalAvailable + ' - Please add subjects to start</div>';
                         }
-                        document.getElementById('generateBtn').style.display = (data.subjects && data.subjects.length > 0) ? 'inline-block' : 'none';
+                        // Button is now always visible
                         
                         if (data.subjects && data.subjects.length > 0) {
                             var html = '<table><tr><th>ID</th><th>Subject</th><th>Teachers</th><th>Weekly Hours</th><th>Lecs/Week</th><th>Action</th></tr>';
@@ -178,55 +205,31 @@
                                 html += '<td>' + s.hours + 'h</td>';
                                 html += '<td>' + (s.hours * slotsPerHr) + '</td>';
                                 html += '<td><div class="btn-group">' +
-                                        '<button class="btn btn-primary" style="margin-right:5px;" onclick="editSubject(' + s.id + ')">Edit</button>' +
-                                        '<button class="btn btn-danger" onclick="deleteSubject(' + s.id + ')">Delete</button>' +
+                                        '<a href="${pageContext.request.contextPath}/editSubject.jsp?id=' + s.id + '" class="btn btn-primary" style="margin-right:5px; text-decoration:none;">Edit</a>' +
+                                        '<a href="${pageContext.request.contextPath}/deleteSubject?id=' + s.id + '" class="btn btn-danger" style="text-decoration:none;">Delete</a>' +
                                         '</div></td>';
                                 html += '</tr>';
                             }
                             html += '</table>';
                             document.getElementById('subjectsContent').innerHTML = html;
                         } else {
-                            document.getElementById('subjectsContent').innerHTML = '<div class="empty">No subjects added. <a href="addSubject.jsp">Add one now</a></div>';
+                            document.getElementById('subjectsContent').innerHTML = '<div class="empty">No subjects added. <a href="${pageContext.request.contextPath}/addSubject.jsp">Add one now</a></div>';
                         }
                     } else {
+                        // Configuration needed
                         document.getElementById('statusMsg').innerHTML = '<div class="warning">[WARNING] Please configure the system first</div>';
-                        document.getElementById('subjectsContent').innerHTML = '<div class="empty">Configuration needed. <a href="setup.jsp">Go to Configuration</a></div>';
-                        document.getElementById('generateBtn').style.display = 'none';
+                        document.getElementById('subjectsContent').innerHTML = '<div class="empty">Configuration needed. <a href="${pageContext.request.contextPath}/setup.jsp">Go to Configuration</a></div>';
                     }
                 });
         }
         
-        function editSubject(id) {
-            window.location.href = 'editSubject.jsp?id=' + id;
-        }
-        
-        function deleteSubject(id) {
-            if (confirm('Delete this subject?')) {
-                window.location.href = 'deleteSubject?id=' + id;
-            }
-        }
-        
-        function generateTimetable() {
-            if (confirm('Generate timetable now?')) {
-                fetch('generateTimetable', { method: 'POST' })
-                    .then(r => {
-                        if (r.ok) {
-                            loadSubjects();
-                            setTimeout(() => loadTimetable(), 500);
-                            alert('Timetable generated successfully!');
-                        } else {
-                            alert('Error generating timetable');
-                        }
-                    })
-                    .catch(e => alert('Error: ' + e));
-            }
-        }
+
         function loadTimetable() {
             fetch('api/data?action=timetable')
                 .then(r => r.json())
                 .then(data => {
                     console.log("Timetable data:", data);
-                    if (data.success && data.config) {
+                    if (data.success && data.config && data.allocations) {
                         var timeSlots = calculateTimeSlots(data.config);
                         if (timeSlots.length === 0) {
                             document.getElementById('timetableContent').innerHTML = '<div class="empty">No valid time slots found. Check configuration.</div>';
@@ -241,13 +244,13 @@
                         });
                         html += '</tr>';
                         
-                        for (var day = 0; day < numDays; day++) {
-                            html += '<tr><td><strong>' + days[day] + '</strong></td>';
+                        days.slice(0, numDays).forEach((dayName, dayIndex) => {
+                            html += '<tr><td><strong>' + dayName + '</strong></td>';
                             timeSlots.forEach(ts => {
                                 if (ts.type === 'break') {
                                     html += '<td style="background:#f0f0f0; text-align:center; color:#888; font-size:11px;">' + ts.label + '</td>';
                                 } else {
-                                    var alloc = data.allocations.find(a => a.dayIndex == day && a.slotIndex == ts.index);
+                                    var alloc = data.allocations.find(a => a.dayIndex == dayIndex && a.slotIndex == ts.index);
                                     if (alloc) {
                                         var isFree = alloc.subjectName === 'Free';
                                         html += '<td style="' + (isFree ? 'color:#ccc;' : '') + '">' + 
@@ -255,30 +258,34 @@
                                                 (alloc.teacherName ? '<br><small>' + alloc.teacherName + '</small>' : '') + 
                                                 '</td>';
                                     } else {
-                                        html += '<td>-</td>';
+                                        html += '<td style="color:#ccc;">Free</td>';
                                     }
                                 }
                             });
                             html += '</tr>';
-                        }
+                        });
                         html += '</table>';
                         document.getElementById('timetableContent').innerHTML = html;
-                    } else {
-                        document.getElementById('timetableContent').innerHTML = '<div class="empty">No timetable generated yet</div>';
                     }
                 });
         }
         
-        document.getElementById('generateBtn').addEventListener('click', generateTimetable);
+
         
         document.addEventListener('DOMContentLoaded', function() {
             loadSubjects();
             loadTimetable();
+            
+            // Auto-switch tab based on URL
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('success') === 'timetable_generated') {
+                showTab('timetable');
+            } else if (urlParams.get('tab') === 'timetable') {
+                showTab('timetable');
+            }
         });
-        setInterval(() => {
-            loadSubjects();
-            loadTimetable();
-        }, 3000);
+        // Removed interval to prevent race conditions during clicks
+        // setInterval(() => { loadSubjects(); loadTimetable(); }, 3000);
     </script>
 </body>
 </html>

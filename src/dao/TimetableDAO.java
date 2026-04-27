@@ -30,11 +30,13 @@ public class TimetableDAO {
             String insertQuery = "INSERT INTO timetable_slots(day_index, slot_index, subject_id, teacher_id) VALUES (?, ?, ?, ?)";
             try (PreparedStatement ps = conn.prepareStatement(insertQuery)) {
                 for (TimetableGeneratorV3.SlotAllocation alloc : allocations) {
-                    ps.setInt(1, alloc.dayIndex);
-                    ps.setInt(2, alloc.slotIndex);
-                    ps.setInt(3, alloc.subjectId);
-                    ps.setInt(4, alloc.teacherId);
-                    ps.addBatch();
+                    if (alloc.subjectId != -1) {
+                        ps.setInt(1, alloc.dayIndex);
+                        ps.setInt(2, alloc.slotIndex);
+                        ps.setInt(3, alloc.subjectId);
+                        ps.setInt(4, alloc.teacherId);
+                        ps.addBatch();
+                    }
                 }
                 ps.executeBatch();
             }

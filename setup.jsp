@@ -69,12 +69,12 @@
             4. Save and start adding subjects
         </div>        <form method="POST" action="saveConfig">
             <%
-                model.Config config = dao.ConfigDAO.getConfig();
-                String startTime = (config != null) ? config.getStartTime() : "08:00";
-                String endTime = (config != null) ? config.getEndTime() : "16:00";
-                int slotDuration = (config != null) ? config.getSlotDurationMinutes() : 60;
-                int numDays = (config != null) ? config.getNumberOfDays() : 5;
-                int numBreaks = (config != null) ? config.getNumberOfBreaks() : 0;
+                model.Config sysConfig = dao.ConfigDAO.getConfig();
+                String startTime = (sysConfig != null) ? sysConfig.getStartTime() : "08:00";
+                String endTime = (sysConfig != null) ? sysConfig.getEndTime() : "16:00";
+                int slotDuration = (sysConfig != null) ? sysConfig.getSlotDurationMinutes() : 60;
+                int numDays = (sysConfig != null) ? sysConfig.getNumberOfDays() : 5;
+                int numBreaks = (sysConfig != null) ? sysConfig.getNumberOfBreaks() : 0;
             %>
             <h3>Daily Schedule</h3>
             
